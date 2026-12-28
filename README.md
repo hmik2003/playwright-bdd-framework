@@ -1,107 +1,75 @@
-# Playwright BDD Framework (Python)
+# Business rules as tests: Playwright, Pytest-BDD and Gherkin
 
-[![BDD Tests](https://github.com/hmik2003/playwright-bdd-framework/actions/workflows/playwright.yml/badge.svg)](https://github.com/hmik2003/playwright-bdd-framework/actions/workflows/playwright.yml)
-[![Scenarios](https://img.shields.io/badge/scenarios-9%20passing-brightgreen)](https://github.com/hmik2003/playwright-bdd-framework)
-[![Playwright](https://img.shields.io/badge/Playwright-Python-blue?logo=playwright)](https://playwright.dev/python/)
-[![Cucumber](https://img.shields.io/badge/Cucumber-Gherkin-green?logo=cucumber)](https://cucumber.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Tests](https://github.com/hmik2003/playwright-bdd-framework/actions/workflows/tests.yml/badge.svg)](https://github.com/hmik2003/playwright-bdd-framework/actions/workflows/tests.yml)
+[![Number of scenarios](https://img.shields.io/endpoint?url=https://hmik2003.github.io/playwright-bdd-framework/badge.json)](https://hmik2003.github.io/playwright-bdd-framework/)
+![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33?logo=playwright&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A **Behavior-Driven Development (BDD)** test framework combining Playwright with Cucumber-style **Gherkin** feature files. Bridges QA automation with business stakeholders who write acceptance criteria in plain English.
+The rules of a small online shop, written in plain English and checked in a real browser. The shop, Chai Stop, is in this repository and starts by itself.
 
-> **Portfolio highlight:** Shows you can translate business requirements into executable tests — a skill recruiters value for senior QA and SDET roles.
-
-## Features
-
-- **Gherkin feature files** — human-readable scenarios stakeholders can review
-- **pytest-bdd** — native pytest integration with Playwright fixtures
-- **Reusable step definitions** — DRY step library mapped to Page Objects
-- **Scenario Outlines** — data-driven tests via Examples tables
-- **Tagged scenarios** — `@smoke`, `@cart`, `@checkout` for selective runs
-
-## Project Structure
-
-```
-playwright-bdd-framework/
-├── .github/workflows/     # CI pipeline
-├── conftest.py            # pytest fixtures
-├── fixtures/              # Test data
-├── pages/                 # Page Object classes
-├── tests/
-│   ├── features/          # Gherkin .feature files
-│   ├── steps/             # Step definition implementations
-│   └── test_bdd.py        # Scenario bindings
-├── utils/                 # Gherkin helper utilities
-├── pytest.ini
-└── requirements.txt
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.11+
-- pip
-
-### Installation
-
-```bash
-git clone https://github.com/hmik2003/playwright-bdd-framework.git
-cd playwright-bdd-framework
-pip install -r requirements.txt
-playwright install
-```
-
-### Run Tests
-
-```bash
-# Run all BDD scenarios
-pytest --browser chromium
-
-# Headed mode
-pytest --browser chromium --headed
-
-# Filter by tag (via pytest-bdd / feature tags)
-pytest -k login
-```
-
-## Example Feature File
+**[Read the rules and their latest results](https://hmik2003.github.io/playwright-bdd-framework/)**
 
 ```gherkin
-Feature: Shopping Cart Management
-  As a logged-in customer
-  I want to manage items in my cart
-  So that I can purchase the products I need
+Rule: Delivery is free from Rs 3,000
 
-  Scenario: Add a product to the cart
-    Given I am logged in as a standard user
-    When I add "Sauce Labs Backpack" to the cart
-    Then my cart should contain 1 items
+  Scenario Outline: Delivery around the limit
+    Given their cart contains <products>
+    When they open the cart
+    Then the subtotal is <subtotal>
+    And the delivery is <delivery>
+
+    Examples:
+      | products                                        | subtotal | delivery |
+      | Kashmiri Pink Tea, Clay Cup Set and Masala Chai | Rs 2,950 | Rs 250   |
+      | Steel Kettle and Peshawari Kahwa                | Rs 3,000 | Free     |
+      | Steel Kettle and Kashmiri Pink Tea              | Rs 3,350 | Free     |
 ```
 
-## Scenario Coverage
+## What is covered
 
-| Feature   | Scenarios | Tags              |
-|-----------|-----------|-------------------|
-| Login     | 4         | @login @smoke     |
-| Cart      | 3         | @cart @smoke      |
-| Checkout  | 2         | @checkout @e2e    |
+| Feature | Rules |
+| --- | --- |
+| [Customer account](features/account.feature) | Sign in, create an account, and what is closed to visitors |
+| [Cart and prices](features/cart.feature) | Amounts, free delivery, coupons, stock and quantity limits |
+| [Checkout](features/checkout.feature) | Placing an order, required fields, and orders that stay private |
 
-## Why BDD?
+## Do the scenarios find real bugs?
 
-| Audience          | Benefit                                      |
-|-------------------|----------------------------------------------|
-| Product Owners    | Read scenarios without reading code          |
-| QA Engineers      | Maintain step library, reuse across features |
-| Developers        | Clear acceptance criteria before coding      |
-| Recruiters        | Demonstrates cross-functional collaboration  |
+CI starts the shop with a known bug and runs all scenarios. At least one of them has to fail, otherwise the job turns red.
 
-## Tech Stack
+| Planted bug | Found by the scenario |
+| --- | --- |
+| Free delivery starts one rupee too late | Delivery around the limit |
+| The subtotal ignores the quantity | The cart adds up prices and quantities |
+| Expired coupons still work | A coupon that does not work |
+| Customers can order more than there is in stock | More than there are in stock |
+| A customer can read someone else's order | Orders are private |
 
-- [Playwright for Python](https://playwright.dev/python/) — browser automation
-- [pytest-bdd](https://pytest-bdd.readthedocs.io/) — Gherkin + pytest
-- [pytest-playwright](https://github.com/microsoft/playwright-pytest) — browser fixtures
-- [GitHub Actions](https://github.com/features/actions) — CI/CD
+## Run it
 
-## License
+You need Python 3.13 and Node 24. The shop has no other dependencies.
 
-MIT
+```bash
+pip install -r requirements.txt
+playwright install
+
+pytest                              # Chromium
+pytest --browser firefox
+pytest -k coupon --headed           # watch the coupon scenarios
+python scripts/planted_bugs.py      # check the scenarios with planted bugs
+```
+
+## How it is built
+
+- **Scenarios say what the customer does, never which button is pressed.** "When they use the coupon" stays true after a redesign. Only the [steps](steps) know the page.
+- **Every scenario has its own customer.** Accounts, carts and orders are made through the shop's API, so scenarios can run in any order and at the same time.
+- **One step, many uses.** `their cart contains ...` works with one product, a list or a table.
+- **The numbers are at the limit.** Rs 2,950, Rs 3,000 and Rs 3,350 show where free delivery begins.
+
+```
+features/   the rules, in Gherkin
+steps/      what each sentence does in the browser
+shop/       the shop: Node and SQLite
+scripts/    planted bugs and the results page
+```
