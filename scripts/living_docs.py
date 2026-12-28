@@ -59,8 +59,8 @@ badge["color"] = "brightgreen" if good == len(scenarios) else "red"
   section > p {{ margin: 0.2rem 0 1rem; }}
   details {{ border-bottom: 1px solid #cbd5e1; padding: 0.6rem 0; }}
   summary {{ cursor: pointer; }}
-  summary::after {{ content: "passed"; float: right; color: #166534; font-weight: 600; }}
-  .failed summary::after {{ content: "failed"; color: #b91c1c; }}
+  summary::before {{ content: "passed"; float: right; color: #166534; font-weight: 600; }}
+  .failed summary::before {{ content: "failed"; color: #b91c1c; }}
   small {{ display: block; margin-left: 1.1rem; font-size: 0.92rem; color: #475569; }}
   ul {{ margin: 0.5rem 0; padding-left: 1.4rem; list-style: none; }}
   li.failed {{ color: #b91c1c; }}
