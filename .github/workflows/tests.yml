@@ -35,7 +35,9 @@ jobs:
         with: { python-version: '3.13', cache: pip }
       - run: pip install -r requirements.txt
       - run: ruff check . && ruff format --check .
-      - run: playwright install --with-deps ${{ matrix.browser }}
+      # The download can hang. Stop it after 3 minutes and try again.
+      - name: Install the browser
+        run: for try in 1 2 3; do timeout -k 10 180 playwright install --with-deps ${{ matrix.browser }} && exit 0; done; exit 1
       - run: pytest -v --browser ${{ matrix.browser }} --cucumberjson=results.json
       - run: python scripts/living_docs.py results.json site
         if: ${{ !cancelled() && matrix.browser == 'chromium' }}
@@ -61,7 +63,9 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: '3.13', cache: pip }
       - run: pip install -r requirements.txt
-      - run: playwright install --with-deps chromium
+      # The download can hang. Stop it after 3 minutes and try again.
+      - name: Install the browser
+        run: for try in 1 2 3; do timeout -k 10 180 playwright install --with-deps chromium && exit 0; done; exit 1
       - run: python scripts/planted_bugs.py ${{ matrix.bug }}
 
   report:
