@@ -39,10 +39,10 @@ jobs:
       - run: pytest -v --browser ${{ matrix.browser }} --cucumberjson=results.json
       - run: python scripts/living_docs.py results.json site
         if: ${{ !cancelled() && matrix.browser == 'chromium' }}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && matrix.browser == 'chromium' }}
         with: { name: site, path: site }
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: 'traces-${{ matrix.browser }}', path: test-results }
 
@@ -75,11 +75,18 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with: { name: site, path: site }
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with: { path: site }
       - id: pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # GitHub does not always find the uploaded report at once. Wait and try one more time.
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 45
+      - id: retry
+        if: steps.pages.outcome == 'failure'
+        uses: actions/deploy-pages@v5
