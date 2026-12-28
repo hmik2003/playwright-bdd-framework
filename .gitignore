@@ -1,13 +1,7 @@
 __pycache__/
-*.py[cod]
 .pytest_cache/
+.ruff_cache/
 .venv/
-venv/
+site/
+results.json
 test-results/
-playwright-report/
-node_modules/
-dist/
-.features-gen/
-.env
-*.log
-.DS_Store

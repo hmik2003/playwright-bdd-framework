@@ -1,0 +1,13 @@
+[tool.pytest.ini_options]
+testpaths = ["steps"]
+pythonpath = ["steps"]
+addopts = "-ra --strict-markers --tracing=retain-on-failure"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "PT", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/living_docs.py" = ["E501"] # HTML and CSS

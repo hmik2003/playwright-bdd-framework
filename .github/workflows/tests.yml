@@ -1,0 +1,85 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '20 4 * * *' # every day at 09:20 in Islamabad
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scenarios:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Chromium, browser: chromium }
+          - { name: Firefox, browser: firefox }
+          - { name: WebKit (Safari), browser: webkit }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13', cache: pip }
+      - run: pip install -r requirements.txt
+      - run: ruff check . && ruff format --check .
+      - run: playwright install --with-deps ${{ matrix.browser }}
+      - run: pytest -v --browser ${{ matrix.browser }} --cucumberjson=results.json
+      - run: python scripts/living_docs.py results.json site
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        with: { name: site, path: site }
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with: { name: 'traces-${{ matrix.browser }}', path: test-results }
+
+  planted-bugs:
+    name: 'Finds the planted bug: ${{ matrix.bug }}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        bug: [delivery, quantity, coupon, oversell, privacy]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13', cache: pip }
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - run: python scripts/planted_bugs.py ${{ matrix.bug }}
+
+  report:
+    name: Publish results
+    needs: scenarios
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { name: site, path: site }
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: site }
+      - id: pages
+        uses: actions/deploy-pages@v4
