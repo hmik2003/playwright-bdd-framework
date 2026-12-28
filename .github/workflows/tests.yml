@@ -35,9 +35,16 @@ jobs:
         with: { python-version: '3.13', cache: pip }
       - run: pip install -r requirements.txt
       - run: ruff check . && ruff format --check .
-      # The download can hang. Stop it after 3 minutes and try again.
+      # Firefox and WebKit need packages from the Ubuntu server, which can be very slow. After 3 minutes,
+      # end the installer and try again. Chromium runs without them.
       - name: Install the browser
-        run: for try in 1 2 3; do timeout -k 10 180 playwright install --with-deps ${{ matrix.browser }} && exit 0; done; exit 1
+        run: |
+          for try in 1 2 3; do
+            timeout -k 10 180 playwright install ${{ matrix.browser != 'chromium' && '--with-deps' || '' }} ${{ matrix.browser }} && exit 0
+            sudo pkill -9 apt-get || true
+            sudo dpkg --configure -a || true
+          done
+          exit 1
       - run: pytest -v --browser ${{ matrix.browser }} --cucumberjson=results.json
       - run: python scripts/living_docs.py results.json site
         if: ${{ !cancelled() && matrix.browser == 'chromium' }}
@@ -63,9 +70,7 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: '3.13', cache: pip }
       - run: pip install -r requirements.txt
-      # The download can hang. Stop it after 3 minutes and try again.
-      - name: Install the browser
-        run: for try in 1 2 3; do timeout -k 10 180 playwright install --with-deps chromium && exit 0; done; exit 1
+      - run: playwright install chromium
       - run: python scripts/planted_bugs.py ${{ matrix.bug }}
 
   report:
